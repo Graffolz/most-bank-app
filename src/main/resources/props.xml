@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd">
+    <bean id="dao" class="training.bank.MemoryAccountDAO"/>
+    <bean id="creator" class="training.bank.AccountCreationServiceImpl">
+        <constructor-arg ref="dao"/>
+    </bean>
+    <bean id="listing" class="training.bank.AccountListingServiceImpl">
+        <constructor-arg ref="dao"/>
+    </bean>
+    <bean id="core" class="training.bank.BankCore">
+        <constructor-arg ref="creator"/>
+        <constructor-arg ref="dao"/>
+    </bean>
+    <bean id="input" class="training.bank.MyCLI"/>
+    <bean id="basic" class="training.bank.AccountBasicCLI">
+        <constructor-arg ref="input"/>
+        <constructor-arg ref="core"/>
+        <constructor-arg ref="listing"/>
+    </bean>
+</beans>
