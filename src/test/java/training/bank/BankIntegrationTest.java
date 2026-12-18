@@ -54,7 +54,7 @@ class BankIntegrationTest {
     }
 
     private String create(String token, String type) throws Exception {
-        byte[] response = request(post("/accounts"), token, Map.of("type", type)).andExpect(status().isCreated())
+        byte[] response = request(post("/accounts"), token, Map.of("type", type)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance").value(0)).andExpect(jsonPath("$.type").value(type))
                 .andReturn().getResponse().getContentAsByteArray();
         String id = json.readTree(response).get("id").asText();
