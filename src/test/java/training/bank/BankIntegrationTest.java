@@ -79,18 +79,33 @@ class BankIntegrationTest {
         request(get("/me"), token + "a", null).andExpect(status().isUnauthorized());
     }
 
-    @Test void ownerCanCloseAccountAfterWithdrawal() throws Exception {
+    @Test void ownerCanTransferWithoutReadingRecipientsData() throws Exception {
         String alice = login("alice");
         String bob = login("bob");
         String source = create(alice, "CHECKING");
+        String target = create(bob, "SAVING");
         var cash = Map.of("amount", new BigDecimal("37.52"));
         request(get(source), bob, null).andExpect(status().isNotFound());
+        request(get(source + "/transactions"), bob, null).andExpect(status().isNotFound());
+        request(delete(source), bob, null).andExpect(status().isNotFound());
+        request(post(source + "/deposit"), bob, cash).andExpect(status().isNotFound());
         request(post(source + "/deposit"), alice, cash).andExpect(status().isOk());
-        request(delete(source), alice, null).andExpect(status().isConflict());
         request(post(source + "/withdraw"), bob, cash).andExpect(status().isNotFound());
-        request(post(source + "/withdraw"), alice, cash).andExpect(status().isOk());
-        request(get(source + "/transactions"), alice, null).andExpect(jsonPath("$.length()").value(2));
+        request(delete(source), alice, null).andExpect(status().isConflict());
+        String dest = target.substring(target.lastIndexOf('/') + 1);
+        var transfer = Map.of("amount", new BigDecimal("12.51"), "destination_account_id", dest);
+        request(post(source + "/transfer"), bob, transfer).andExpect(status().isNotFound());
+        request(post(source + "/transfer"), alice, transfer).andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(25.01));
+        request(get(target), alice, null).andExpect(status().isNotFound());
+        request(get(target), bob, null).andExpect(jsonPath("$.balance").value(12.51));
+        request(get("/accounts"), bob, null).andExpect(jsonPath("$.length()").value(1));
+        request(get(source + "/transactions"), alice, null).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1].operation").value("WITHDRAW"));
+        request(get(target + "/transactions"), bob, null).andExpect(jsonPath("$[0].operation").value("DEPOSIT"));
+        request(post(source + "/withdraw"), alice, Map.of("amount", new BigDecimal("25.01"))).andExpect(status().isOk());
         request(delete(source), alice, null).andExpect(status().isOk());
+        request(get(source), alice, null).andExpect(status().isNotFound());
         request(get("/accounts"), alice, null).andExpect(jsonPath("$.length()").value(0));
     }
 
@@ -108,6 +123,8 @@ class BankIntegrationTest {
         request(post(fixed + "/deposit"), token, Map.of("amount", 20)).andExpect(status().isOk());
         request(post(fixed + "/withdraw"), token, Map.of("amount", 5)).andExpect(status().isBadRequest());
         request(post(current + "/withdraw"), token, Map.of("amount", 1)).andExpect(status().isBadRequest());
+        request(post(current + "/transfer"), token, Map.of("amount", 1, "destination_account_id", "999999"))
+                .andExpect(status().isNotFound());
         request(get(current), token, null).andExpect(jsonPath("$.balance").value(0));
         request(get(fixed), token, null).andExpect(jsonPath("$.balance").value(20));
         request(get(current + "/transactions"), token, null).andExpect(jsonPath("$.length()").value(0));
