@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -50,7 +49,6 @@ public class Accounts {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
     public Details create(Principal user, @RequestBody NewAccount data) {
         return Details.of(core.createNewAccount(data.type(), owner(user)));
     }
